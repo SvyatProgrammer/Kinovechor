@@ -184,30 +184,35 @@ struct AddLibraryItemSheetView : View {
                     Button("Отмена") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Сохранить") {
-                        let totalMinutes = (hours * 60) + minutes
-                        
-                        let newItem = LibraryItem(
-                            id: movie.id,
-                            title: movie.displayTitle,
-                            posterPath: movie.posterPath,
-                            mediaType: movie.mediaType,
-                            year: movie.year,
-                            voteAverage: movie.voteAverage,
-                            genreIds: movie.genreIds,
-                            overview: movie.overview,
-                            status: status,
-                            group: group.isEmpty ? GroupType.main.id : group,
-                            comment: comment,
-                            rating: status == WatchStatus.watched.id ? rating : nil,
-                            watchedSeason: (status == WatchStatus.watching.id && movie.mediaType == "tv") ? season : nil,
-                            watchedEpisode: (status == WatchStatus.watching.id && movie.mediaType == "tv") ? episode : nil,
-                            watchedMinutes: (status == WatchStatus.watching.id && movie.mediaType != "tv") ? totalMinutes : nil
-                        )
-                        
-                        roomManager.saveItemToLibrary(item: newItem) { success in
-                            if success {
-                                dismiss()
+                    if roomManager.isSaveLibraryItem {
+                        ProgressView()
+                    } else {
+                        Button("Сохранить") {
+                            let totalMinutes = (hours * 60) + minutes
+                            
+                            let newItem = LibraryItem(
+                                id: movie.id,
+                                title: movie.displayTitle,
+                                posterPath: movie.posterPath,
+                                mediaType: movie.mediaType,
+                                year: movie.year,
+                                voteAverage: movie.voteAverage,
+                                genreIds: movie.genreIds,
+                                overview: movie.overview,
+                                status: status,
+                                group: group.isEmpty ? GroupType.main.id : group,
+                                comment: comment,
+                                rating: status == WatchStatus.watched.id ? rating : nil,
+                                watchedDate: status == WatchStatus.watched.id ? Date().timeIntervalSince1970 : nil,
+                                watchedSeason: (status == WatchStatus.watching.id && movie.mediaType == "tv") ? season : nil,
+                                watchedEpisode: (status == WatchStatus.watching.id && movie.mediaType == "tv") ? episode : nil,
+                                watchedMinutes: (status == WatchStatus.watching.id && movie.mediaType != "tv") ? totalMinutes : nil
+                            )
+                            
+                            roomManager.saveItemToLibrary(item: newItem) { success in
+                                if success {
+                                    dismiss()
+                                }
                             }
                         }
                     }

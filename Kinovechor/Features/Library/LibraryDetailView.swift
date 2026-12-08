@@ -11,6 +11,7 @@ struct LibraryDetailView: View {
     @EnvironmentObject var roomManager : RoomManager
     @StateObject private var tmdbManager = TMDBManager()
     let initialItem : LibraryItem
+    var isCanEditing = true
     
     private var item : LibraryItem {
         roomManager.roomLibraryItems.first { $0.id == initialItem.id } ?? initialItem
@@ -38,53 +39,53 @@ struct LibraryDetailView: View {
     }
     
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    posterSection
-                    
-                    headerInfoSection
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                posterSection
+                
+                headerInfoSection
+                
+                Divider()
+                
+                creditsSection
+                
+                Divider()
+                
+                descriptionSection
+                
+                Divider()
+                
+                if item.status == WatchStatus.watching.id {
+                    wheareWeStopedSection
                     
                     Divider()
-                    
-                    creditsSection
-                    
-                    Divider()
-                    
-                    descriptionSection
-                    
-                    Divider()
-                    
-                    if item.status == WatchStatus.watching.id {
-                        wheareWeStopedSection
-                        
-                        Divider()
-                    }
-                    
-                    if item.status == WatchStatus.watched.id {
-                        ratingSection
-                        
-                        Divider()
-                    }
-                    
-                    if !item.comment.isEmpty {
-                        commentSection
-                        
-                        Divider()
-                    }
-                    
-                    reviewSection
-                    
-                    
                 }
-                .padding(20)
+                
+                if item.status == WatchStatus.watched.id {
+                    ratingSection
+                    
+                    Divider()
+                }
+                
+                if !item.comment.isEmpty {
+                    commentSection
+                    
+                    Divider()
+                }
+                
+                reviewSection
+                
+                
             }
+            .padding(20)
             .navigationTitle(item.mediaType == "tv" ? "Детали сериала" : "Детали фильма")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Изменить") {
-                        isEditing = true
+                if isCanEditing {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Изменить") {
+                            isEditing = true
+                        }
                     }
                 }
             }
@@ -461,6 +462,8 @@ extension LibraryDetailView {
 }
 
 #Preview {
-    LibraryDetailView(initialItem: LibraryItem(id: 0, title: "Test", posterPath: "/7ABzbWhBzp4YjkXziGl77HmPa1h.jpg", mediaType: "movie", year: "2027", voteAverage: 6.3, genreIds: [28,12,16], overview: "Some overview", status: WatchStatus.watched.id, group: GroupType.marvel.id, comment: "Test comment"))
-        .environmentObject(RoomManager())
+    NavigationStack {
+        LibraryDetailView(initialItem: LibraryItem(id: 0, title: "Test", posterPath: "/7ABzbWhBzp4YjkXziGl77HmPa1h.jpg", mediaType: "movie", year: "2027", voteAverage: 6.3, genreIds: [28,12,16], overview: "Some overview", status: WatchStatus.watched.id, group: GroupType.marvel.id, comment: "Test comment"))
+    }
+    .environmentObject(RoomManager())
 }

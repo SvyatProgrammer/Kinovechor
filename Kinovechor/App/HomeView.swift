@@ -21,7 +21,7 @@ struct HomeView: View {
             NavigationStack {
                 MovieSearchView()
                     .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
+                        ToolbarItem(placement: .topBarLeading) {
                             Button(action: {
                                 showProfile = true
                             }) {
@@ -41,7 +41,7 @@ struct HomeView: View {
             NavigationStack {
                 MainView()
                     .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
+                        ToolbarItem(placement: .topBarLeading) {
                             Button(action: {
                                 showProfile = true
                             }) {
@@ -50,6 +50,7 @@ struct HomeView: View {
                             }
                         }
                     }
+                    .environmentObject(roomManager)
             }
             .tabItem {
                 Label("Главная", systemImage: "house")
@@ -60,7 +61,7 @@ struct HomeView: View {
             NavigationStack {
                 LibraryView()
                     .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
+                        ToolbarItem(placement: .topBarLeading) {
                             Button(action: {
                                 showProfile = true
                             }) {

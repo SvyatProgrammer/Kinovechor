@@ -218,6 +218,7 @@ struct EditLibraryItemSheetView: View {
                                 group: group.isEmpty ? GroupType.main.id : group,
                                 comment: comment,
                                 rating: status == WatchStatus.watched.id ? rating : nil,
+                                watchedDate: status == WatchStatus.watched.id ? Date().timeIntervalSince1970 : nil,
                                 watchedSeason: (status == WatchStatus.watching.id && item.mediaType == "tv") ? season : nil,
                                 watchedEpisode: (status == WatchStatus.watching.id && item.mediaType == "tv") ? episode : nil,
                                 watchedMinutes: (status == WatchStatus.watching.id && item.mediaType != "tv") ? totalMinutes : nil

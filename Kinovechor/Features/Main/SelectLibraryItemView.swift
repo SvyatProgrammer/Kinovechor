@@ -9,12 +9,10 @@ import SwiftUI
 
 struct SelectLibraryItemView: View {
     @EnvironmentObject var roomManager : RoomManager
+    @EnvironmentObject var router : MainViewNavigationRoute
     
     @State private var selectedGroup : GroupType? = nil
     @State private var showFilterSheet = false
-    
-    // Search params
-    @State private var searchQuery : String = ""
     
     // Filter params
     @State private var selectedStatus : WatchStatus? = nil
@@ -30,14 +28,12 @@ struct SelectLibraryItemView: View {
     @State private var sortOption : SortOption = .defaultOrder
     
     private var filtredItems : [LibraryItem] {
-        let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         let minVote = Double(minVoteText.replacingOccurrences(of: ",", with: "."))
         let maxVote = Double(maxVoteText.replacingOccurrences(of: ",", with: "."))
         let minRating = Double(minRatingText.replacingOccurrences(of: ",", with: "."))
         let maxRating = Double(maxRatingText.replacingOccurrences(of: ",", with: "."))
         
         let filtred = roomManager.roomLibraryItems.filter { item in
-            if !trimmedQuery.isEmpty, !item.title.localizedCaseInsensitiveContains(trimmedQuery) { return false }
             
             if let selectedGroup, item.group != selectedGroup.id { return false }
             if let selectedStatus, item.status != selectedStatus.id { return false }
@@ -103,57 +99,50 @@ struct SelectLibraryItemView: View {
     }
     
     var body: some View {
-        NavigationStack {
-            Group {
-                if roomManager.currentRoomId == nil {
-                    Text("Вы не состоите в комнате")
-                        .foregroundColor(.secondary)
-                } else if roomManager.isFetchRoomLibrary {
-                    ProgressView()
-                } else if roomManager.roomLibraryItems.isEmpty {
-                    Text("Библиотека комнаты пуста.\nДобавьте фильмы из списка свайпом вправо.")
-                        .multilineTextAlignment(.center)
-                        .foregroundColor(.secondary)
-                        .padding()
-                } else {
-                    VStack {
-                        GroupFilterBar(showFilterSheet: $showFilterSheet, sortOption: $sortOption, selectedGroup: $selectedGroup, hasActiveFilters: hasActiveFilters)
-                        
-                        if filtredItems.isEmpty {
-                            if !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                                Spacer()
-                                Text("По запросу «\(searchQuery)» ничего не найдено")
-                                    .foregroundColor(.secondary)
-                                    .multilineTextAlignment(.center)
-                                    .padding()
-                                Spacer()
-                            } else {
-                                Spacer()
-                                Text("Ничего не найдено")
-                                    .foregroundColor(.secondary)
-                                    .multilineTextAlignment(.center)
-                                    .padding()
-                                Spacer()
+        Group {
+            if roomManager.currentRoomId == nil {
+                Text("Вы не состоите в комнате")
+                    .foregroundColor(.secondary)
+            } else if roomManager.isFetchRoomLibrary {
+                ProgressView()
+            } else if roomManager.roomLibraryItems.isEmpty {
+                Text("Библиотека комнаты пуста.\nДобавьте фильмы из списка свайпом вправо.")
+                    .multilineTextAlignment(.center)
+                    .foregroundColor(.secondary)
+                    .padding()
+            } else {
+                VStack {
+                    GroupFilterBar(showFilterSheet: $showFilterSheet, sortOption: $sortOption, selectedGroup: $selectedGroup, hasActiveFilters: hasActiveFilters)
+                    
+                    if filtredItems.isEmpty {
+                        Spacer()
+                        Text("Ничего не найдено")
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                            .padding()
+                        Spacer()
+                    } else {
+                        List {
+                            ForEach(filtredItems) { item in
+                                SelectableLibraryItemRow(item: item)
+                                    .environmentObject(roomManager)
+                                    .environmentObject(router)
                             }
-                        } else {
-                            List {
-                                ForEach(filtredItems) { item in
-                                    SelectableLibraryItemRow(item: item)
-                                }
-                            }
-                            .refreshable {
-                                roomManager.fetchRoomLibrary()
-                            }
-                            .listStyle(.plain)
                         }
+                        .refreshable {
+                            roomManager.fetchRoomLibrary()
+                        }
+                        .listStyle(.plain)
                     }
                 }
             }
-            .navigationTitle("Фильмотека")
-            .searchable(text: $searchQuery, prompt: "Название фильма...")
-            .onAppear {
-                roomManager.fetchRoomLibrary()
-            }
+        }
+        .navigationTitle("Фильмотека")
+        .onAppear {
+            roomManager.fetchRoomLibrary()
+        }
+        .sheet(isPresented: $showFilterSheet) {
+            LibraryFilterSheetView(items: roomManager.roomLibraryItems, selectedStatus: $selectedStatus, selectedYear: $selectedYear, selectedMediaType: $selectedMediaType, selectedGenreId: $selectedGenreId, minVoteText: $minVoteText, maxVoteText: $maxVoteText, minRatingText: $minRatingText, maxRatingText: $maxRatingText)
         }
     }
 }

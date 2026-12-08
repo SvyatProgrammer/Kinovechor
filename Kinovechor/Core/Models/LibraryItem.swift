@@ -66,7 +66,7 @@ enum SortOption : String, CaseIterable, Identifiable {
     case roomRating = "По рейтингу комнаты"
 }
 
-struct LibraryItem : Codable, Identifiable {
+struct LibraryItem : Codable, Identifiable, Hashable {
     let id : Int
     let title : String
     let posterPath : String?
@@ -81,6 +81,7 @@ struct LibraryItem : Codable, Identifiable {
     var comment : String
     var rating : Double?
     
+    var watchedDate : Double?
     var watchedSeason : Int?
     var watchedEpisode : Int?
     var watchedMinutes : Int?
@@ -109,6 +110,7 @@ struct LibraryItem : Codable, Identifiable {
             "group": group,
             "comment": comment,
             "rating": rating as Any,
+            "watchedDate": watchedDate as Any,
             "watchedSeason": watchedSeason as Any,
             "watchedEpisode": watchedEpisode as Any,
             "watchedMinutes": watchedMinutes as Any

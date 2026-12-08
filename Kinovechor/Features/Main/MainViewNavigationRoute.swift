@@ -11,6 +11,7 @@ import Combine
 enum AppRoute : Hashable {
     case selectionMode
     case manualSelect
+    case itemDetail(LibraryItem)
 }
 
 @MainActor

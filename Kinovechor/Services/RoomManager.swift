@@ -19,8 +19,11 @@ class RoomManager : ObservableObject {
     @Published var isChangingRoomPassword : Bool = false
     @Published var roomMembers : [String] = []
     @Published var roomLibraryItems : [LibraryItem] = []
+    @Published var isSaveLibraryItem : Bool = false
     @Published var isUpdateLibraryItem : Bool = false
     @Published var isFetchRoomLibrary : Bool = false
+    @Published var selectedLibraryItem : LibraryItem? = nil
+    @Published var isFetchSelectedLibraryItem : Bool = false
     
     private var ref = Database.database().reference()
     
@@ -293,11 +296,14 @@ class RoomManager : ObservableObject {
             return
         }
         
+        isSaveLibraryItem = true
+        
         let itemRef = ref.child("rooms").child(roomId).child("library").child(String(item.id))
         let itemDict = item.toDictionary()
         
         itemRef.setValue(itemDict) { error, _ in
             DispatchQueue.main.async {
+                self.isSaveLibraryItem = false
                 completion(error == nil)
             }
         }
@@ -367,4 +373,58 @@ class RoomManager : ObservableObject {
         }
     }
     
+    // MARK: Save selected LibraryItem
+    func saveSelectedLibraryItem(item : LibraryItem, completion : @escaping(Bool) -> Void) {
+        guard let roomId = currentRoomId else {
+            completion(false)
+            return
+        }
+        
+        let itemRef = ref.child("rooms").child(roomId).child("selectedItem")
+        
+        itemRef.setValue(item.id) { error, _ in
+            DispatchQueue.main.async {
+                completion(error == nil)
+            }
+        }
+    }
+    
+    // MARK: Fetch selected LibraryItem
+    func fetchSelectedLibraryItem() {
+        guard let roomId = currentRoomId else {
+            selectedLibraryItem = nil
+            return
+        }
+        
+        isFetchSelectedLibraryItem = true
+        
+        let itemRef = ref.child("rooms").child(roomId).child("selectedItem")
+        
+        itemRef.observe(.value) { [weak self] snapshot in
+            guard let self else { return }
+            let selectedId = snapshot.value as? Int
+            
+            DispatchQueue.main.async {
+                self.isFetchSelectedLibraryItem = false
+                self.selectedLibraryItem = selectedId.flatMap { id in
+                    self.roomLibraryItems.first { $0.id == id }
+                }
+            }
+        }
+    }
+    
+    // MARK: Remove selected LibraryItem
+    func removeSelectedLibraryItem(completion : @escaping (Bool) -> Void) {
+        guard let roomId = currentRoomId else {
+            completion(false)
+            return
+        }
+        
+        ref.child("rooms").child(roomId).child("selectedItem").removeValue { error, _ in
+            DispatchQueue.main.async {
+                self.selectedLibraryItem = nil
+                completion(error == nil)
+            }
+        }
+    }
 }

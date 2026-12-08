@@ -13,6 +13,9 @@ struct LibraryView: View {
     @State private var selectedGroup : GroupType? = nil
     @State private var showFilterSheet = false
     
+    // Search params
+    @State private var searchQuery : String = ""
+    
     // Filter params
     @State private var selectedStatus : WatchStatus? = nil
     @State private var selectedYear : String? = nil
@@ -27,12 +30,15 @@ struct LibraryView: View {
     @State private var sortOption : SortOption = .defaultOrder
     
     private var filtredItems : [LibraryItem] {
+        let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         let minVote = Double(minVoteText.replacingOccurrences(of: ",", with: "."))
         let maxVote = Double(maxVoteText.replacingOccurrences(of: ",", with: "."))
         let minRating = Double(minRatingText.replacingOccurrences(of: ",", with: "."))
         let maxRating = Double(maxRatingText.replacingOccurrences(of: ",", with: "."))
         
         let filtred = roomManager.roomLibraryItems.filter { item in
+            if !trimmedQuery.isEmpty, !item.title.localizedCaseInsensitiveContains(trimmedQuery) { return false }
+            
             if let selectedGroup, item.group != selectedGroup.id { return false }
             if let selectedStatus, item.status != selectedStatus.id { return false }
             if let selectedYear, item.year != selectedYear { return false }
@@ -111,15 +117,24 @@ struct LibraryView: View {
                         .padding()
                 } else {
                     VStack {
-                        groupFiltedBar
+                        GroupFilterBar(showFilterSheet: $showFilterSheet, sortOption: $sortOption, selectedGroup: $selectedGroup, hasActiveFilters: hasActiveFilters)
                         
                         if filtredItems.isEmpty {
-                            Spacer()
-                            Text("В группе «\(selectedGroup?.rawValue ?? "")» пока нет фильмов")
-                                .foregroundColor(.secondary)
-                                .multilineTextAlignment(.center)
-                                .padding()
-                            Spacer()
+                            if !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                Spacer()
+                                Text("По запросу «\(searchQuery)» ничего не найдено")
+                                    .foregroundColor(.secondary)
+                                    .multilineTextAlignment(.center)
+                                    .padding()
+                                Spacer()
+                            } else {
+                                Spacer()
+                                Text("Ничего не найдено")
+                                    .foregroundColor(.secondary)
+                                    .multilineTextAlignment(.center)
+                                    .padding()
+                                Spacer()
+                            }
                         } else {
                             List {
                                 ForEach(filtredItems) { item in
@@ -142,74 +157,16 @@ struct LibraryView: View {
                 }
             }
             .navigationTitle("Фильмотека")
+            .searchable(text: $searchQuery, prompt: "Название фильма...")
             .onAppear {
                 roomManager.fetchRoomLibrary()
             }
             .sheet(isPresented: $showFilterSheet) {
-                LibraryFilterSheetView(items: filtredItems, selectedStatus: $selectedStatus, selectedYear: $selectedYear, selectedMediaType: $selectedMediaType, selectedGenreId: $selectedGenreId, minVoteText: $minVoteText, maxVoteText: $maxVoteText, minRatingText: $minRatingText, maxRatingText: $maxRatingText)
+                LibraryFilterSheetView(items: roomManager.roomLibraryItems, selectedStatus: $selectedStatus, selectedYear: $selectedYear, selectedMediaType: $selectedMediaType, selectedGenreId: $selectedGenreId, minVoteText: $minVoteText, maxVoteText: $maxVoteText, minRatingText: $minRatingText, maxRatingText: $maxRatingText)
             }
         }
     }
-    
-    private var groupFiltedBar : some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                // Filter button
-                Button(action: {
-                    showFilterSheet = true
-                }) {
-                    HStack(spacing: 8) {
-                        Image(systemName: hasActiveFilters ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-                        Text("Фильтры")
-                    }
-                    .font(.subheadline)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(Capsule()
-                        .fill(hasActiveFilters ? Color.accentColor : Color(.secondarySystemBackground)))
-                    .foregroundStyle(hasActiveFilters ? Color.white : Color.primary)
-                }
-                .buttonStyle(.plain)
-                
-                // Sort button
-                Menu {
-                    Picker("Сортировка", selection: $sortOption) {
-                        ForEach(SortOption.allCases) { option in
-                            Text(option.id).tag(option)
-                        }
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "arrow.up.arrow.down")
-                        if sortOption != .defaultOrder {
-                            Text(sortOption.id)
-                        }
-                    }
-                    .font(.subheadline)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(
-                        Capsule()
-                            .fill(sortOption != .defaultOrder ? Color.accentColor : Color(.secondarySystemBackground))
-                    )
-                    .foregroundStyle(sortOption != .defaultOrder ? Color.white : Color.primary)
-                }
-                
-                // Groups
-                GroupFilterChip(title: "Все", tint: .accentColor, isSelected: selectedGroup == nil) {
-                    selectedGroup = nil
-                }
-                
-                ForEach(GroupType.allCases) { group in
-                    GroupFilterChip(title: group.id, tint: group.color, isSelected: selectedGroup == group) {
-                        selectedGroup = (selectedGroup == group) ? nil : group
-                    }
-                }
-            }
-            .padding(.horizontal)
-            .padding(.vertical, 8)
-        }
-    }
+
 }
 
 #Preview {
